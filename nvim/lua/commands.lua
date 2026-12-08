@@ -130,6 +130,13 @@ vim.api.nvim_create_user_command('Grep', function (opts)
     cmd_to_qflist(cmd, opts.fargs, '%f:%l:%c:%m')
 end, { nargs = '+' })
 
+-- Open foot
+vim.api.nvim_create_user_command('Foot', function (_)
+    vim.system({'footclient'}, {
+        text = false,
+        detach = true,
+    })
+end, {})
 
 -- Jumplist to quickfix list
 vim.api.nvim_create_user_command('Jumplist', function (_)

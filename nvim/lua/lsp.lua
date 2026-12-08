@@ -11,9 +11,12 @@ vim.diagnostic.config({
 vim.lsp.enable({
     'pyrefly',
     'lua_ls',
-    'bashls',
 
     'clangd',
+    'jdtls',
+
+    'bashls',
+    'slangd',
     'neocmake',
 
     'tinymist',

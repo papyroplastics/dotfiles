@@ -10,13 +10,12 @@
 # checkwinsize: update the values of LINES and COLUMNS.
 # globstar: ** matches files on subdirectories
 shopt -s autocd cdspell histappend checkwinsize globstar
+stty -ixon
 
 bind 'Control-q: "\C-a\C-k\C-d"'
 bind '"\eh": backward-kill-word'
 bind '"\e\t": menu-complete'
-bind '"\e\e[Z": menu-complete-backward'
-
-stty -ixon
+bind '"\e[27;5;9~": menu-complete-backward'
 
 # -------------
 #  Environment
@@ -90,57 +89,12 @@ fi
 #  Functions
 # -----------
 
+_real_source="$(realpath "${BASH_SOURCE[0]}")"
+source "${_real_source%/*}/exporters.bash"
+
 function just {
     "$@" &>/dev/null &
     disown '%%';
-}
-
-alias _unsetfunc='unset -f "${FUNCNAME[0]}"'
-
-function linuxexport {
-    export INSTALL_MOD_STRIP=1
-    export KBUILD_BUILD_TIMESTAMP="$(git show --no-patch --format=%cs)"
-    source ./scripts/bash-completion/make
-    _unsetfunc
-}
-
-function idfexport {
-    export IDF_TOOLS_PATH=$PROGRAMS/esp-idf
-    source "$HOME/Repos/esp-idf/export.sh"
-    _unsetfunc
-}
-
-function gcloudexport {
-    source "$HOME/Programs/google-cloud-sdk/path.bash.inc"
-    source "$HOME/Programs/google-cloud-sdk/completion.bash.inc"
-    complete -C terraform terraform
-    _unsetfunc
-}
-
-function dotnetexport {
-    export DOTNET_ROOT="$HOME/Programs/dotnet-sdk-10.0.402-linux-x64"
-    PATH="$PATH:$DOTNET_ROOT"
-    _unsetfunc
-}
-
-function sdkexport {
-    export SDKMAN_DIR=$HOME/.local/share/sdkman
-    source "$SDKMAN_DIR/bin/sdkman-init.sh"
-    _unsetfunc
-}
-
-function androidexport {
-    type sdkexport &>/dev/null && sdkexport
-
-    # this next thing is weird but it's for backwards compatibility
-    export ANDROID_SDK_HOME=$HOME/.local/share/android 
-    export ANDROID_USER_HOME=$ANDROID_SDK_HOME/.android
-    export ANDROID_HOME=$PROGRAMS/android_sdk
-    PATH=$ANDROID_HOME/platform-tools:$PATH
-    PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$PATH
-
-    alias gradlew='./gradlew'
-    _unsetfunc
 }
 
 function envexport {
@@ -255,23 +209,33 @@ function abs_to_rel_path {
     fi
 }
 
+function slashes_to_dots {
+    local left=${READLINE_LINE:0:READLINE_POINT}
+    local right=${READLINE_LINE:READLINE_POINT}
+    local trail=${left##*[![:space:]]}
+    left=${left%"$trail"}
+    local word=${left##*[[:space:]]}
+    left=${left%"$word"}
+    READLINE_LINE=$left${word//\//.}$trail$right
+}
+bind -x '"\em": slashes_to_dots'
+
 # --------
 #  Prompt
 # --------
 
 esc=$'\e'
 bel=$'\a'
-csi=$esc'['
 osc=$esc']'
 
-reset=$csi'0m'
-dark_white=$csi'37m'
-bright_black=$csi'90m'
-bright_red=$csi'91m'
-bright_blue=$csi'94m'
-bright_magenta=$csi'95m'
-bright_cyan=$csi'96m'
-bright_white=$csi'97m'
+reset='\e[0m'
+dark_white='\e[37m'
+bright_black='\e[90m'
+bright_red='\e[91m'
+bright_blue='\e[94m'
+bright_magenta='\e[95m'
+bright_cyan='\e[96m'
+bright_white='\e[97m'
 
 logo_col=$bright_red
 host_col=$bright_blue
@@ -305,36 +269,30 @@ if [[ $COLORTERM == "truecolor" ]]; then
     exit_icon=''
     exit_end=''
 
-    osc133=$osc'133;'
+    ps1_start='\e]133;A\e\\'
+    ps1_end='\e]133;B\e\\'
 
-    ps1_start=$osc133'A'$bel
-    ps1_end=$osc133'B'$bel
-
-    ps2_start=$osc133'A;k=s'$bel
-    ps2_end=$osc133'B;k=s'$bel
-
-    cmd_start=$osc133'C'$bel
-    cmd_end=$osc133'D;$?'$bel
+    cmd_start='\e]133;C\e\\'
+    cmd_end='\e]133;D\e\\'
 fi
 
-function update_pwd_signal {
+function update_pretty_pwd {
     pwd_pretty=$PWD
     if [[ $pwd_pretty != '/' ]]; then
         pwd_pretty=${pwd_pretty/#$HOME/'~'}
         pwd_pretty=${pwd_pretty#/}
         pwd_pretty=${pwd_pretty/\/*\//\/$dir_sep\/}
     fi
-
-    pwd_signal=$osc"2;$pwd_pretty$bel"
 }
-update_pwd_signal 
+
+update_pretty_pwd 
 
 function cd {
     builtin cd "$@" || return
     local uri="file://$HOSTNAME$PWD"
     echo -nE $osc"7;$uri$bel"
 
-    update_pwd_signal 
+    update_pretty_pwd 
     git_status_update_pending=1
 }
 
@@ -377,12 +335,14 @@ function update_prompt {
         git_status=''
         back-search -d .git &>/dev/null && update_git_status
     fi
+
+    echo -nE $'\e]2;'$pwd_pretty$'\e\\'
 }
 
 PROMPT_COMMAND=update_prompt
 PS0="\[$cmd_start\]"
 PS1="\
-\[$cmd_end\$pwd_signal$ps1_start$no_col$logo_col\]$logo_icon\
+\[$cmd_end$ps1_start$no_col$logo_col\]$logo_icon\
 \[$host_col\]\\u@\\H \
 \[$dir_col\]\$pwd_pretty \
 \[$git_col\]\$git_status\
@@ -390,12 +350,7 @@ PS1="\
 \[$prompt_col\]$prompt_icon \
 \[$no_col$ps1_end\]"
 
-PS2="\
-\[$ps2_start\]\
-\[$prompt_col\]$prompt_icon \
-\[$no_col$ps2_end\]"
-
-function set_cmd_to_win_title {
-    [[ $BASH_COMMAND != "$PROMPT_COMMAND" ]] && echo -nE $osc"2;$BASH_COMMAND$bel"
+function set_win_title {
+    [[ $BASH_COMMAND != "$PROMPT_COMMAND" ]] && echo -nE $'\e]2;'"$BASH_COMMAND"$'\e\\'
 }
-trap set_cmd_to_win_title DEBUG
+trap set_win_title DEBUG

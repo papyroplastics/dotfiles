@@ -12,7 +12,7 @@ vim.pack.add({
     {
         src = 'https://github.com/neovim/nvim-lspconfig',
         name = 'lspconfig',
-        version = 'master',
+        version = vim.version.range('*'),
     },
     {
         src = 'https://github.com/rafamadriz/friendly-snippets',
@@ -44,6 +44,10 @@ vim.pack.add({
         src = 'https://github.com/saghen/blink.cmp',
         version = vim.version.range('1.*'),
     },
+    {
+        src = 'https://github.com/zbirenbaum/copilot.lua',
+        version = vim.version.range('3.*'),
+    }
 })
 
 if os.getenv('COLORTERM') == 'truecolor' then
@@ -78,11 +82,12 @@ require('nvim-surround').setup({
 })
 
 require('nvim-treesitter').install({
-    'lua', 'vim', 'vimdoc', 'query', 'c', 'cpp',
-    'python', 'bash', 'rust', 'gitignore', 'gitcommit', 'markdown',
-    'markdown_inline', 'make', 'cmake', 'typst', 'systemverilog',
-    'dockerfile', 'yaml', 'xml', 'json', 'javascript', 'typescript',
-    'tsx', 'html', 'htmldjango', 'css'
+    'c', 'cpp', 'java', 'kotlin',
+    'python', 'bash', 'lua', 'vim',
+    'typst', 'latex', 'markdown', 'markdown_inline', 'vimdoc',
+    'gitignore', 'gitcommit', 'dockerfile', 'query',
+    'make', 'cmake', 'xml', 'yaml','json',
+    'javascript', 'typescript', 'jsx', 'tsx', 'css', 'html',
 })
 require('treesitter-context').setup({
     max_lines = '15%',
@@ -123,6 +128,21 @@ require('blink.cmp').setup({
         ['<C-b>'] = { 'scroll_documentation_up', 'fallback' },
     },
 })
+
+
+vim.keymap.set('i', '<M-CR>', function ()
+    vim.keymap.del('i', '<M-CR>')
+    require('copilot').setup({
+        panel = {
+            enabled = true,
+            auto_refresh = false,
+        },
+        suggestion = {
+            enabled = false,
+            auto_trigger = false,
+        },
+    })
+end)
 
 -- Plugin management
 vim.api.nvim_create_user_command('PlugList', function (_)
