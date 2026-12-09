@@ -42,7 +42,6 @@ export VIRTUAL_ENV_DISABLE_PROMPT=1
 export LIBVIRT_DEFAULT_URI='qemu:///system'
 
 export BAT_THEME=OneHalfDark
-export CCACHE_SLOPPINESS=time_macros,include_file_mtime,include_file_ctime
 
 # -------------
 #  Completions
@@ -90,7 +89,8 @@ fi
 # -----------
 
 _real_source="$(realpath "${BASH_SOURCE[0]}")"
-source "${_real_source%/*}/exporters.bash"
+_exporters_file="${_real_source%/*}/exporters.bash"
+[[ -f $_exporters_file ]] && source "$_exporters_file"
 
 function just {
     "$@" &>/dev/null &
