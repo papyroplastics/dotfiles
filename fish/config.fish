@@ -16,6 +16,12 @@ if not contains -- /opt/homebrew/share/info $INFOPATH
     set -gx INFOPATH /opt/homebrew/share/info $INFOPATH
 end
 
+# asdf: shims first in PATH; JAVA_HOME follows the active java
+set -q ASDF_DATA_DIR; or set -gx ASDF_DATA_DIR ~/.asdf
+fish_add_path --global --move --path $ASDF_DATA_DIR/shims
+test -f $ASDF_DATA_DIR/plugins/java/set-java-home.fish
+and source $ASDF_DATA_DIR/plugins/java/set-java-home.fish
+
 status is-interactive; or return
 
 set -gx VISUAL vim
