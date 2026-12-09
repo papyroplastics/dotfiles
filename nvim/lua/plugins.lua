@@ -44,10 +44,6 @@ vim.pack.add({
         src = 'https://github.com/saghen/blink.cmp',
         version = vim.version.range('1.*'),
     },
-    {
-        src = 'https://github.com/zbirenbaum/copilot.lua',
-        version = vim.version.range('3.*'),
-    }
 })
 
 if os.getenv('COLORTERM') == 'truecolor' then
@@ -128,21 +124,6 @@ require('blink.cmp').setup({
         ['<C-b>'] = { 'scroll_documentation_up', 'fallback' },
     },
 })
-
-
-vim.keymap.set('i', '<M-CR>', function ()
-    vim.keymap.del('i', '<M-CR>')
-    require('copilot').setup({
-        panel = {
-            enabled = true,
-            auto_refresh = false,
-        },
-        suggestion = {
-            enabled = false,
-            auto_trigger = false,
-        },
-    })
-end)
 
 -- Plugin management
 vim.api.nvim_create_user_command('PlugList', function (_)

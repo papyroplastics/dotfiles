@@ -1,4 +1,10 @@
 # ~/.bash_profile
+
+case $- in    
+▎   *i*) ;;    
+▎     *) return;;    
+esac
+
 export PATH=$HOME/.local/bin:$PATH:/sbin;
 export MANPATH=$HOME/.local/share/man:$MANPATH
 
