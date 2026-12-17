@@ -4,11 +4,11 @@
 #  Environment
 # -------------
 
+# brew shellenv
 set -gx HOMEBREW_PREFIX /opt/homebrew
 set -gx HOMEBREW_CELLAR /opt/homebrew/Cellar
 set -gx HOMEBREW_REPOSITORY /opt/homebrew
 fish_add_path --global --move --path /opt/homebrew/bin /opt/homebrew/sbin
-fish_add_path --global --move --path ~/.local/bin
 if test -n "$MANPATH"
     set -gx MANPATH (string replace --regex '^:*(.*?):*$' ':$1' -- "$MANPATH")
 end
@@ -16,7 +16,11 @@ if not contains -- /opt/homebrew/share/info $INFOPATH
     set -gx INFOPATH /opt/homebrew/share/info $INFOPATH
 end
 
-# asdf: shims first in PATH; JAVA_HOME follows the active java
+
+fish_add_path --global --move --path /opt/homebrew/opt/mysql-client@8.4/bin
+fish_add_path --global --move --path ~/.local/bin
+
+# asdf
 set -q ASDF_DATA_DIR; or set -gx ASDF_DATA_DIR ~/.asdf
 fish_add_path --global --move --path $ASDF_DATA_DIR/shims
 test -f $ASDF_DATA_DIR/plugins/java/set-java-home.fish
@@ -29,6 +33,11 @@ set -gx EDITOR vim
 set -gx SUDO_EDITOR vim
 
 set -gx LESS '--ignore-case --incsearch --mouse --use-color --RAW-CONTROL-CHARS'
+
+set -gx DOCKER_HOST unix://$HOME/.colima/default/docker.sock
+
+set -gx DIRENV_LOG_FORMAT
+direnv hook fish | source
 
 set -gx PIP_REQUIRE_VENV 1
 set -gx VIRTUAL_ENV_DISABLE_PROMPT 1
