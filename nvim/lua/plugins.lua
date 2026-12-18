@@ -1,3 +1,6 @@
+vim.g.loaded_nvim_dir_plugin = 1
+vim.cmd.packadd({ args = {'netrw'}, bang = true})
+
 vim.pack.add({
     {
         src = 'https://github.com/catppuccin/nvim',
@@ -117,6 +120,28 @@ require('blink.cmp').setup({
     cmdline = { enabled = false },
     fuzzy = { implementation = "rust" },
     signature = { enabled = true },
+    sources = {
+        default = { 'lsp', 'path_cwd', 'path', 'snippets', 'buffer' },
+        providers = {
+            path = {
+                opts = { max_entries = 1000 },
+                enabled = function()
+                    local buf_dir = vim.fn.expand(('#%d:p:h'):format(vim.api.nvim_get_current_buf()))
+                    return buf_dir ~= vim.fn.getcwd()
+                end,
+            },
+            path_cwd = {
+                name = 'PathCwd',
+                module = 'blink.cmp.sources.path',
+                score_offset = 4,
+                fallbacks = { 'buffer' },
+                opts = {
+                    max_entries = 1000,
+                    get_cwd = function(_) return vim.fn.getcwd() end,
+                },
+            },
+        },
+    },
     keymap = {
         preset = 'enter',
         ['<C-s>'] = { 'show_signature', 'hide_signature' },

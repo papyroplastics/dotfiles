@@ -29,6 +29,7 @@ vim.opt.mouse = ''
 vim.opt.virtualedit = 'block'
 
 vim.opt.number = true
+vim.opt.relativenumber = true
 vim.opt.relativenumber = false
 vim.opt.laststatus = 3
 vim.opt.statusline = '%t %h%w%m%r%=%-10.(%l %c%V%) %P'
