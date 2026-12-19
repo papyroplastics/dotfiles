@@ -1,5 +1,8 @@
 vim.g.loaded_nvim_dir_plugin = 1
 vim.cmd.packadd({ args = {'netrw'}, bang = true})
+vim.cmd.packadd({ args = {'cfilter'}, bang = true})
+vim.cmd.packadd({ args = {'nvim.undotree'}, bang = true})
+vim.cmd.packadd({ args = {'nvim.difftool'}, bang = true})
 
 vim.pack.add({
     {
@@ -157,19 +160,94 @@ require('blink.cmp').setup({
 })
 
 -- Plugin management
-vim.api.nvim_create_user_command('PlugList', function (_)
-    local plugins = vim.pack.get()
-    local plug_str = ''
+local function format_version(version)
+    if version == nil then return '(default)' end
 
-    for i, plugin in ipairs(plugins) do
-        plug_str = plug_str
-                    .. i .. ') '
-                    .. '[' .. (plugin.active and 'active' or 'inactive') .. '] '
-                    .. plugin.spec.name
-                    .. '\n'
+    local from, to
+    if type(version) == 'string' then
+        local quoted = version:match("^'(.*)'$")
+        if quoted then return quoted end
+
+        local lower, upper = version:match('^(%S+) %- (%S+)$')
+        lower = lower or version:match('^>=(%S+)$')
+        from = lower and vim.version.parse(lower)
+        to = upper and vim.version.parse(upper)
+        if not from then return version end
+    else
+        from, to = version.from, version.to
     end
 
-    vim.print(plug_str)
+    if not to then
+        if from.major == 0 and from.minor == 0 and from.patch == 0 then return '*' end
+        return '>=' .. tostring(from)
+    end
+    if from == to then return tostring(from) end
+    if from.patch == 0 and to.patch == 0 then
+        if from.minor == 0 and to.minor == 0 and to.major == from.major + 1 then
+            return from.major .. '.*'
+        end
+        if to.major == from.major and to.minor == from.minor + 1 then
+            return from.major .. '.' .. from.minor .. '.*'
+        end
+    end
+    return ('>=%s <%s'):format(tostring(from), tostring(to))
+end
+
+local function format_checkout(result)
+    if result.code ~= 0 then return '(unknown)' end
+
+    local hash, decorations = result.stdout:match('^(%x+)%z(.-)%s*$')
+    local tags = {}
+    for ref in vim.gsplit(decorations or '', ', ', { plain = true }) do
+        table.insert(tags, ref:match('^tag: (.+)$'))
+    end
+
+    table.sort(tags, function(a, b)
+        local va, vb = vim.version.parse(a), vim.version.parse(b)
+        if va and vb then return va > vb end
+        if va or vb then return va ~= nil end
+        return a < b
+    end)
+    return tags[1] or hash or '(unknown)'
+end
+
+vim.api.nvim_create_user_command('PlugList', function (_)
+    local plugins = vim.pack.get(nil, { info = false })
+
+    local jobs = vim.tbl_map(function(plugin)
+        return vim.system(
+            { 'git', '-C', plugin.path, 'log', '-1', '--format=%h%x00%D' },
+            { text = true }
+        )
+    end, plugins)
+
+    local rows = {}
+    local widths = { 0, 0, 0 }
+    for i, plugin in ipairs(plugins) do
+        local row = {
+            plugin.spec.name,
+            format_version(plugin.spec.version),
+            format_checkout(jobs[i]:wait()),
+        }
+        for c, cell in ipairs(row) do
+            widths[c] = math.max(widths[c], #cell)
+        end
+        rows[i] = row
+    end
+
+    local index_width = #tostring(#plugins)
+    local lines = {}
+    for i, plugin in ipairs(plugins) do
+        local row = rows[i]
+        table.insert(lines, ('%' .. index_width .. 'd) %-10s %-' .. widths[1] .. 's  %-' .. widths[2] .. 's  %s'):format(
+            i,
+            '[' .. (plugin.active and 'active' or 'inactive') .. ']',
+            row[1], row[2], row[3]
+        ))
+        table.insert(lines, (' '):rep(index_width + 2) .. vim.fn.fnamemodify(plugin.path, ':~'))
+    end
+
+    vim.print(table.concat(lines, '\n'))
 end, {})
 
 vim.api.nvim_create_user_command('PlugClean', function (_)

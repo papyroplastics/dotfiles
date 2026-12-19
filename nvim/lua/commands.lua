@@ -1,8 +1,3 @@
-
-vim.cmd.packadd({ args = {'cfilter'}, bang = true})
-vim.cmd.packadd({ args = {'nvim.undotree'}, bang = true})
-vim.cmd.packadd({ args = {'nvim.difftool'}, bang = true})
-
 vim.cmd.cabbrev('S', '%s')
 vim.cmd.cabbrev('man', 'Man')
 vim.cmd.cabbrev('lp', 'lua vim.print(')
