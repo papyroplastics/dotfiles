@@ -36,6 +36,7 @@ vim.opt.statusline = '%t %h%w%m%r%=%-10.(%l %c%V%) %P'
 
 vim.opt.path='**3,./**2'
 vim.opt.shortmess:append('I')
+vim.opt.messagesopt:append('pager:<CR>')
 
 vim.filetype.add({
     extension = {

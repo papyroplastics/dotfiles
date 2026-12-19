@@ -117,9 +117,21 @@ require('blink.indent').setup({
 })
 
 require('blink.cmp').setup({
-    cmdline = { enabled = false },
     fuzzy = { implementation = "rust" },
     signature = { enabled = true },
+    keymap = {
+        preset = 'enter',
+        ['<C-s>'] = { 'show_signature', 'hide_signature' },
+        ['<C-k>'] = false,
+    },
+    cmdline = {
+        enabled = true,
+        keymap = {
+            ['<CR>'] = { 'accept', 'fallback' },
+        },
+        completion = { ghost_text = { enabled = false }
+        }
+    },
     sources = {
         default = { 'lsp', 'path_cwd', 'path', 'snippets', 'buffer' },
         providers = {
@@ -141,12 +153,6 @@ require('blink.cmp').setup({
                 },
             },
         },
-    },
-    keymap = {
-        preset = 'enter',
-        ['<C-s>'] = { 'show_signature', 'hide_signature' },
-        ['<C-k>'] = false,
-        ['<C-b>'] = { 'scroll_documentation_up', 'fallback' },
     },
 })
 
